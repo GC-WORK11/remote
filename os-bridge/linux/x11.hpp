@@ -229,6 +229,17 @@ struct X11Backend {
 		lib_xtst = dlopen("libXtst.so.6", RTLD_NOW);
 		lib_xext = dlopen("libXext.so.6", RTLD_NOW);
 		#define SYM(lib, name) name = (decltype(name))dlsym(lib, #name)
+		// Threading: the daemon serves every client on its own thread, and
+		// capture/inject paths can reach Xlib concurrently. Without
+		// XInitThreads, xcb aborts the whole process the first time two
+		// threads dequeue replies at once ("Unknown request in queue while
+		// dequeuing" — asserted in xcb_io.c, killing the daemon mid-mirror).
+		// Must run before the first XOpenDisplay, hence here in init().
+		{
+			using XInitThreadsFn = int (*)();
+			XInitThreadsFn xinit_threads = (XInitThreadsFn)dlsym(lib_x11, "XInitThreads");
+			if (xinit_threads) xinit_threads();
+		}
 		SYM(lib_x11, XOpenDisplay); SYM(lib_x11, XCloseDisplay);
 		SYM(lib_x11, XFlush); SYM(lib_x11, XSync);
 		SYM(lib_x11, XRootWindow); SYM(lib_x11, XScreenNumberOfScreen); SYM(lib_x11, XScreenOfDisplay);
