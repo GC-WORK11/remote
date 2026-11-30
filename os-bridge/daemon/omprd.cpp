@@ -3968,6 +3968,17 @@ static OmpChild spawn_omp_child(const std::string& dir, const std::string& omp_b
 		setenv("OMPD_TOKEN", g_service_token.c_str(), 1);
 		setenv("OMPD_WS", ("ws://" + g_bind_ip + ":" + std::to_string(g_port) + "/ws").c_str(), 1);
 		setenv("OMPD_RIG_CALL", g_rig_call.c_str(), 1);
+#if defined(__linux__)
+		// Sessions work on the rig workspace, same as execs: anything the
+		// agent launches from its shell (open/xdg-open/GUI apps) must map on
+		// the display the phone mirrors, not the daemon's own. Without this
+		// the agent's windows pop on the user's real desktop while the mirror
+		// watches an empty Xvfb.
+		if (!g_computer.display.empty()) {
+			setenv("DISPLAY", g_computer.display.c_str(), 1);
+			unsetenv("WAYLAND_DISPLAY");
+		}
+#endif
 		std::vector<char*> argv;
 		argv.push_back(const_cast<char*>(omp_bin.c_str()));
 		for (auto& a : full_args) argv.push_back(const_cast<char*>(a.c_str()));
