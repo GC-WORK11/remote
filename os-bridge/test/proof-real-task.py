@@ -6,6 +6,22 @@ proof-<ts>.jsonl for docs/HARNESS-PROOF.md.
 """
 import asyncio, json, sys, time
 sys.path.insert(0, ".")
+
+def first_configured_model():
+    import os, re
+    p = os.path.expanduser("~/.omp/agent/models.yml")
+    try:
+        txt = open(p).read()
+        prov = re.search(r"providers:\s*\n\s+(\w[\w-]*):", txt)
+        mod = re.search(r"-\s*id:\s*([\w./-]+)", txt)
+        if prov and mod:
+            return f"{prov.group(1)}/{mod.group(1)}"
+    except Exception:
+        pass
+    return None
+
+import os
+MODEL = os.environ.get("PROOF_MODEL") or first_configured_model() or "opencode-go/hy4-flash-free"
 from rig import connect
 
 PROMPT = (
@@ -23,7 +39,7 @@ async def main():
         await ws.send(json.dumps(obj))
 
     # 1. session.new
-    await send({"type": "session.new", "id": "new-1", "model": "qwen/qwen3.8-flash"})
+    await send({"type": "session.new", "id": "new-1", "model": MODEL})
     sid = None
     t0 = time.time()
     while time.time() - t0 < 60:
