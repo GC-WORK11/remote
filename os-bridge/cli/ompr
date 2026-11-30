@@ -399,10 +399,24 @@ def cmd_setup(args):
 
     omp = omp_bin()
     if omp:
-        if "engine" in omp and not (shutil.which("bun") or os.environ.get("BUN")):
-            print(f"[..] omp: {omp}  (fork wrapper needs bun — install bun or set BUN)")
-        else:
+        # omp runs on bun and hard-fails below 1.4.4
+        # ("Bun runtime must be >= 1.4.4") — check presence and version.
+        bun = shutil.which("bun") or os.environ.get("BUN")
+        bun_ver = None
+        if bun:
+            try:
+                out = subprocess.run([bun, "--version"], capture_output=True, text=True, timeout=10).stdout.strip()
+                bun_ver = tuple(int(x) for x in out.split(".")[:3])
+            except Exception:
+                bun_ver = None
+        if bun and bun_ver and bun_ver >= (1, 4, 4):
             print(f"[ok] omp: {omp}")
+        elif bun and bun_ver:
+            print(f"[!!] bun {'.'.join(str(x) for x in bun_ver)} too old — omp needs bun >= 1.4.4 (upgrade: curl -fsSL https://bun.com/install | bash)")
+        elif bun:
+            print(f"[ok] omp: {omp}  (bun present, version unreadable — omp needs >= 1.4.4)")
+        else:
+            print(f"[..] omp: {omp}  (needs bun >= 1.4.4 — install: curl -fsSL https://bun.com/install | bash)")
     else:
         print("[..] omp not found — installing into ~/.rig/omp …")
         if not shutil.which("npm"):
