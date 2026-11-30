@@ -2229,6 +2229,13 @@ static std::mutex g_rec_mutex;
 // record.* calls carry the recording id under `recordingId`; the request's
 // `id` field is correlation. Fall back to `id` only when it looks like a real
 // rec- id — older mobile builds sent it that way.
+static bool rec_id_ok(const std::string& id) {
+	if (id.size() < 5 || id.size() > 64 || id.rfind("rec-", 0) != 0) return false;
+	for (char ch : id)
+		if (!(isalnum((unsigned char)ch) || ch == '-')) return false;
+	return true;
+}
+
 static std::string rec_id_arg(const json& m) {
 	std::string rid = m.value("recordingId", "");
 	if (rid.empty()) {
@@ -2236,13 +2243,6 @@ static std::string rec_id_arg(const json& m) {
 		if (rec_id_ok(t)) rid = t;
 	}
 	return rid;
-}
-
-static bool rec_id_ok(const std::string& id) {
-	if (id.size() < 5 || id.size() > 64 || id.rfind("rec-", 0) != 0) return false;
-	for (char ch : id)
-		if (!(isalnum((unsigned char)ch) || ch == '-')) return false;
-	return true;
 }
 
 static json rec_meta(const Recorder* r, bool live) {
