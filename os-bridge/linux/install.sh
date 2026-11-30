@@ -5,7 +5,11 @@
 set -eu
 
 RIG_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_DIR="$(cd "$RIG_DIR/.." && pwd)"
+# the bridge itself (Makefile, daemon/, agent-hooks/) is one level up —
+# os-bridge/ — and the repo root (package.json with the omp dep,
+# node_modules) is one above that.
+BRIDGE_DIR="$(cd "$RIG_DIR/.." && pwd)"
+REPO_DIR="$(cd "$RIG_DIR/../.." && pwd)"
 OS="$(uname -s 2>/dev/null || echo unknown)"
 
 say() { printf '%s\n' "$*"; }
@@ -31,7 +35,16 @@ for cand in \
     "$(command -v omp 2>/dev/null || true)"; do
     [ -n "$cand" ] && [ -x "$cand" ] && OMP_BIN="$cand" && break
 done
-[ -n "$OMP_BIN" ] || die "omp not found — run 'npm install' in the repo root first"
+# self-heal: the repo's package.json already pins @oh-my-pi/pi-coding-agent,
+# so a bare clone can install it right here instead of dying on the stranger.
+if [ -z "$OMP_BIN" ] && [ -f "$REPO_DIR/package.json" ]; then
+    if command -v npm >/dev/null 2>&1; then
+        say "install: omp not found — running 'npm install' in the repo root"
+        ( cd "$REPO_DIR" && npm install --no-audit --no-fund ) || true
+        [ -x "$REPO_DIR/node_modules/.bin/omp" ] && OMP_BIN="$REPO_DIR/node_modules/.bin/omp"
+    fi
+fi
+[ -n "$OMP_BIN" ] || die "omp not found — install Node.js, then run 'npm install' in the repo root"
 
 # --- pick the install dir: XDG bin, else ~/bin ------------------------------
 BIN_DIR="$HOME/.local/bin"
@@ -44,8 +57,8 @@ esac
 
 # --- build + install --------------------------------------------------------
 say "install: building omprd ($OS)"
-( cd "$RIG_DIR" && make )
-install -m 0755 "$RIG_DIR/daemon/omprd" "$BIN_DIR/omprd"
+( cd "$BRIDGE_DIR" && make )
+install -m 0755 "$BRIDGE_DIR/daemon/omprd" "$BIN_DIR/omprd"
 say "install: $BIN_DIR/omprd"
 
 # --- phone-approval guard hook ----------------------------------------------
@@ -53,9 +66,9 @@ say "install: $BIN_DIR/omprd"
 # confirm risky commands (rm -rf, sudo, force-push, curl|sh …). Without it,
 # extension confirms resolve to defaults and nothing ever reaches the app.
 OMP_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
-if [ -f "$RIG_DIR/agent-hooks/pre/guard.ts" ]; then
+if [ -f "$BRIDGE_DIR/agent-hooks/pre/guard.ts" ]; then
     mkdir -p "$OMP_AGENT_DIR/hooks/pre"
-    install -m 0644 "$RIG_DIR/agent-hooks/pre/guard.ts" "$OMP_AGENT_DIR/hooks/pre/guard.ts" \
+    install -m 0644 "$BRIDGE_DIR/agent-hooks/pre/guard.ts" "$OMP_AGENT_DIR/hooks/pre/guard.ts" \
         && say "install: phone-approval hook → $OMP_AGENT_DIR/hooks/pre/guard.ts"
 fi
 
@@ -237,5 +250,5 @@ say ""
 say "verify: $BIN_DIR/omprd --version   ·   running? pgrep -fl omprd   ·   logs: ~/.rig/omprd.log"
 if [ -n "$LID_HINT" ]; then
     say "lid-closed laptop? software can't stop hardware lid sleep — this does:"
-    say "$LID_HINT"
+    printf '%b\n' "$LID_HINT"
 fi
