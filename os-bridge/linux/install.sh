@@ -61,6 +61,23 @@ say "install: building omprd ($OS)"
 install -m 0755 "$BRIDGE_DIR/daemon/omprd" "$BIN_DIR/omprd"
 say "install: $BIN_DIR/omprd"
 
+# --- window manager advisory -------------------------------------------------
+# The rig workspace (Xvfb) needs a WM or GUI apps the agent opens never map
+# reliably — the daemon looks for one at boot and warns when missing. Advise
+# here so the stranger fixes it once at install time, not mid-session.
+if [ "$OS" = "Linux" ]; then
+    WM_FOUND=""
+    for wm in xfwm4 openbox metacity marco fluxbox; do
+        command -v "$wm" >/dev/null 2>&1 && WM_FOUND="$wm" && break
+    done
+    if [ -n "$WM_FOUND" ]; then
+        say "install: window manager ok ($WM_FOUND)"
+    else
+        say "note: no window manager found — GUI apps on the rig workspace may not map."
+        say "      install one for the full screen experience, e.g.: sudo apt install openbox"
+    fi
+fi
+
 # --- phone-approval guard hook ----------------------------------------------
 # omp pre-hooks block tool calls before they run; ours asks the phone to
 # confirm risky commands (rm -rf, sudo, force-push, curl|sh …). Without it,
