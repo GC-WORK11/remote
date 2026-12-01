@@ -26,7 +26,11 @@ upstream tree.
 ## Applying
 
 ```sh
-git clone --depth 1 https://github.com/can1357/oh-my-pi engine/omp
+# The patches are written against upstream 63243c5527 (2026-10-05). A plain
+# depth-1 clone drifts with upstream HEAD and the patches stop applying —
+# pin the base instead:
+git clone --filter=blob:none https://github.com/can1357/oh-my-pi engine/omp
+git -C engine/omp checkout 63243c5527
 engine/patches/apply.sh        # applies 001..NNN in order
 ```
 
