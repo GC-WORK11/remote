@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  os-bridge-build:
+    name: os-bridge compiles (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - name: make
+        working-directory: os-bridge
+        run: make
+      - name: the binary exists
+        working-directory: os-bridge
+        run: test -x daemon/omprd && echo "omprd built and executable"
