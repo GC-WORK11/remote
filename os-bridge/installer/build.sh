@@ -44,7 +44,27 @@ strip "$PAY/bin/omprd" "$PAY/bin/omprd.static" 2>/dev/null || true
 say "2/5 omp workspace deps"
 (cd "$OMPDIR" && bun install --silent 2>/dev/null || bun install)
 
-say "3/5 omp -> single binary"
+say "3/5 prebuilt natives (npm @oh-my-pi/pi-natives-linux-x64)"
+# Fetch the tarball straight from the registry — npm/bun hard-refuse a
+# linux-x64 package on a darwin-arm64 host, which used to fail silently.
+# Must run BEFORE the omp compile: build-binary.ts embeds the addons from
+# packages/natives/native/ into the single binary, so a clean-machine build
+# that fetches them afterwards either fails with "No native addons found"
+# or silently ships a binary without them.
+NATDIR=$(mktemp -d)
+curl -fsSL "https://registry.npmjs.org/@oh-my-pi/pi-natives-linux-x64/-/pi-natives-linux-x64-$NOMP_VER.tgz" -o "$NATDIR/pkg.tgz" \
+  || die "natives $NOMP_VER not on npm — check packages/natives/package.json"
+mkdir -p "$NATDIR/pkg"
+tar -xzf "$NATDIR/pkg.tgz" -C "$NATDIR/pkg"
+cp "$NATDIR"/pkg/package/*.node "$PAY/natives/"
+mkdir -p "$OMPDIR/packages/natives/native"
+cp "$NATDIR"/pkg/package/*.node "$OMPDIR/packages/natives/native/"
+rm -rf "$NATDIR"
+[ -s "$PAY/natives/pi_natives.linux-x64-modern.node" ] || die "modern natives missing"
+# the launcher stages addons under ~/.omp/natives/<this version>
+printf '%s\n' "$NOMP_VER" > "$PAY/natives/.version"
+
+say "4/5 omp -> single binary"
 # compileCodingAgent supplies the omp-legacy-pi-modules VIRTUAL module via an
 # in-memory plugin — raw `bun build --compile` cannot resolve it, and passing
 # --external leaves a dangling require that crashes at runtime when legacy
@@ -57,20 +77,6 @@ cp "$OMPDIR/packages/coding-agent/dist/omp-linux-x64" "$PAYABS/bin/omp"
 cp "$ROOT/os-bridge/cli/ompr" "$PAYABS/bin/ompr" 2>/dev/null || true
 mkdir -p "$PAYABS/agent-hooks/pre"
 cp "$ROOT/os-bridge/agent-hooks/pre/guard.ts" "$PAYABS/agent-hooks/pre/" 2>/dev/null || true
-
-say "4/5 prebuilt natives (npm @oh-my-pi/pi-natives-linux-x64)"
-# Fetch the tarball straight from the registry — npm/bun hard-refuse a
-# linux-x64 package on a darwin-arm64 host, which used to fail silently.
-NATDIR=$(mktemp -d)
-curl -fsSL "https://registry.npmjs.org/@oh-my-pi/pi-natives-linux-x64/-/pi-natives-linux-x64-$NOMP_VER.tgz" -o "$NATDIR/pkg.tgz" \
-  || die "natives $NOMP_VER not on npm — check packages/natives/package.json"
-mkdir -p "$NATDIR/pkg"
-tar -xzf "$NATDIR/pkg.tgz" -C "$NATDIR/pkg"
-cp "$NATDIR"/pkg/package/*.node "$PAY/natives/"
-rm -rf "$NATDIR"
-[ -s "$PAY/natives/pi_natives.linux-x64-modern.node" ] || die "modern natives missing"
-# the launcher stages addons under ~/.omp/natives/<this version>
-printf '%s\n' "$NOMP_VER" > "$PAY/natives/.version"
 fi
 
 say "5/5 archive"
