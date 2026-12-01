@@ -128,6 +128,13 @@ def main():
     m = wait_for(ws, "rig.status")
     print(f"[2] rig.status ok: hostname={m.get('hostname')} sessions={len(m.get('sessions', []))} devices={len(m.get('devices', []))}")
 
+    if "--smoke" in sys.argv:
+        # agentless environments (CI): pairing, bearer auth and rig.status
+        # are the whole provable chain — session.new spawns the real omp,
+        # which only exists on a genuine rig.
+        print("[smoke] pair + bearer auth + rig.status proven — exiting clean")
+        return
+
     # 3) Spawn a session in a scratch dir.
     scratch = Path("/tmp/rig-test-work")
     scratch.mkdir(exist_ok=True)

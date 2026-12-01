@@ -22,3 +22,20 @@ jobs:
       - name: the binary exists
         working-directory: os-bridge
         run: test -x daemon/omprd && echo "omprd built and executable"
+
+  os-bridge-smoke:
+    name: os-bridge smoke (linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: make
+        working-directory: os-bridge
+        run: make
+      - name: boot the daemon and prove the pipe
+        working-directory: os-bridge
+        run: |
+          ./daemon/omprd > /tmp/omprd.log 2>&1 &
+          sleep 2
+          ip=$(hostname -I | cut -d' ' -f1)
+          echo "daemon bound: $(head -1 /tmp/omprd.log)"
+          timeout 60 python3 test/client.py "$ip" 8790 --smoke
