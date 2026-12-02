@@ -41,6 +41,7 @@ img,video{display:block;max-width:100%}
 .hero-art>img.art{width:100%;height:100vh;height:100svh;object-fit:cover;object-position:50% 58%;display:block;transform-origin:50% 46%;animation:drift 24s ease-in-out 1.2s infinite alternate}
 @keyframes drift{from{transform:scale(1) translateY(0)}to{transform:scale(1.06) translateY(-16px)}}
 @keyframes heroIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+.hero-sub{position:absolute;top:calc(13% + clamp(70px,9.5vw,128px));left:0;right:0;text-align:center;z-index:3;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;font-weight:400;font-size:clamp(16px,1.8vw,21px);letter-spacing:.01em;color:#f6f0e2;text-shadow:0 2px 18px rgba(0,0,0,.55);opacity:0;animation:heroWord 2.8s var(--ease) 3.4s forwards}
 .hero-word{position:absolute;top:13%;left:0;right:0;text-align:center;z-index:3;pointer-events:none;font-family:"Gambetta",Georgia,serif;font-weight:300;font-size:clamp(54px,8vw,108px);letter-spacing:.02em;color:#f6f0e2;text-shadow:0 4px 40px rgba(0,0,0,.4);opacity:0;animation:heroWord 2.8s var(--ease) 2.2s forwards}
 @keyframes heroWord{from{opacity:0;transform:translateY(20px)}to{opacity:.94;transform:none}}
 .hero-flicker{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(30% 24% at 50% 60%,rgba(255,186,105,.15),transparent 68%);opacity:.5;animation:flick 7s ease-in-out infinite}
@@ -189,6 +190,7 @@ footer .fine{font-size:12px;color:var(--ink3);width:100%;margin-top:8px;text-ali
     <img class="art" src="assets/philosophers-empty.jpg" alt="Oil painting — philosophers gathered around a laptop" fetchpriority="high">
     <div class="hero-flicker"></div>
     <div class="hero-word">remote</div>
+    <div class="hero-sub">Your laptop does the work. Your phone is the remote.</div>
   </div>
 </header>
 
